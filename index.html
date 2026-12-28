@@ -919,7 +919,7 @@
     async function callGemini(prompt) {
       const key = (localStorage.getItem("osint_gemini_key") || apiKeyInput.value).trim();
       if (!key) throw new Error("No Gemini API key saved in Settings.");
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${encodeURIComponent(key)}`;
       const res = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },

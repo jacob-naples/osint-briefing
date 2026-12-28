@@ -77,7 +77,7 @@
     .ticker-track {
       display: inline-block;
       padding-left: 100%;
-      animation: marquee 32s linear infinite;
+      animation: marquee 36s linear infinite;
       font-size: 12px;
       color: var(--text-main);
     }
@@ -131,6 +131,7 @@
       justify-content: space-between;
       align-items: flex-start;
       margin-bottom: 14px;
+      gap: 10px;
     }
 
     .eyebrow {
@@ -162,7 +163,8 @@
       border: 1px solid var(--border);
       color: var(--text-main);
       font-size: 11px;
-      padding: 6px 10px;
+      font-weight: 600;
+      padding: 7px 12px;
       border-radius: 999px;
       cursor: pointer;
       white-space: nowrap;
@@ -275,6 +277,8 @@
       font-weight: 600;
       cursor: pointer;
       text-align: center;
+      text-decoration: none;
+      display: inline-block;
     }
 
     .btn-primary {
@@ -421,7 +425,6 @@
       transform: translateX(0);
     }
 
-    /* Guarantee edge-to-edge full width on iPhone/mobile */
     @media (max-width: 768px) {
       .deep-dive-drawer {
         left: 0 !important;
@@ -512,7 +515,7 @@
         <div>
           <div class="eyebrow">The Briefing Room</div>
           <h1>Main Board</h1>
-          <div class="sub">Open-source intelligence, decoded: BLUF cards with verification badges and deep-dive briefs.</div>
+          <div class="sub">Live OSINT RSS feeds decoded into BLUF cards with verification tags and deep-dive briefs.</div>
         </div>
         <button class="refresh-pill" id="refreshBtn">↻ Sync</button>
       </div>
@@ -523,11 +526,10 @@
         <button class="chip" data-domain="AVN">Aviation</button>
         <button class="chip" data-domain="GEO">Geopolitics</button>
         <button class="chip" data-domain="CYBER">Cyber</button>
-        <button class="chip" data-domain="POL">Politics</button>
       </div>
 
       <div id="storyList"></div>
-      <div class="status-msg" id="syncStatus">Auto-refresh interval: 10m • Ready</div>
+      <div class="status-msg" id="syncStatus">Initializing live feed sync...</div>
     </section>
 
     <!-- TEAM VIEW -->
@@ -536,7 +538,7 @@
         <div>
           <div class="eyebrow">Role Lenses</div>
           <h1>Team</h1>
-          <div class="sub">Switch staffer perspectives to re-brief the current OSINT feed using your Gemini API key.</div>
+          <div class="sub">Switch staffer perspectives to re-brief the live OSINT feed using your Gemini API key.</div>
         </div>
       </div>
 
@@ -651,79 +653,39 @@
       <div class="entity-wrap" id="ddEntities"></div>
     </div>
 
-    <button class="btn btn-primary" style="width:100%;" id="ddSendToX">Draft X Post from This Story</button>
+    <div class="card-actions" style="flex-direction:column;">
+      <a class="btn" id="ddSourceLink" href="#" target="_blank" rel="noopener noreferrer">Open Original Source ↗</a>
+      <button class="btn btn-primary" id="ddSendToX">Draft X Post from This Story</button>
+    </div>
   </aside>
 
   <script>
+    // Fallback seed stories shown until live RSS sync completes
     const stories = [
       {
-        id: "s1",
+        id: "seed-1",
         domain: "AVN",
         status: "Confirmed",
-        time: "18m ago",
+        time: "Seed",
         source: "adsb.lol + AFP Review",
+        url: "https://www.twz.com",
         title: "Surge of 22+ USAF aerial refueling tankers repositions toward southeastern hubs",
-        lead: "Open-source flight tracking confirms an elevated surge in tanker movements over a 24-hour window, up from an earlier count of 19.",
+        lead: "Open-source flight tracking confirms an elevated surge in tanker movements over a 24-hour window.",
         bluf: [
           "22+ KC-135 and KC-46 tankers logged transiting toward Florida airfields.",
-          "An earlier AFP review had tallied 19 airframes moving along the same corridor.",
-          "No official deployment notice issued; movement aligns with exercise or contingency staging."
+          "Tap Sync at the top right to pull the latest live RSS reporting."
         ],
-        context: "Open-source ADS-B aggregation and flight-tracking reviews confirm an elevated concentration of aerial refueling assets relocating into southeastern U.S. hubs. Historically, surges of this scale precede long-range force movements, regional contingencies, or major joint maritime exercises.",
-        assessment: "Confidence is high on the airframe counts and routing, moderate on operational intent. Watch for follow-on ISR departures or maritime task group updates within the next 72 hours.",
-        entities: ["KC-135 Stratotanker", "KC-46 Pegasus", "MacDill AFB", "ADS-B Exchange"]
-      },
-      {
-        id: "s2",
-        domain: "MIL",
-        status: "Developing",
-        time: "42m ago",
-        source: "ABC + Open Maritime Feeds",
-        title: "Main force of several hundred Marines slated for Guantanamo Bay exercises",
-        lead: "Defense reporting indicates a contingent of Marines will form the main force for upcoming regional exercises at Guantanamo Bay.",
-        bluf: [
-          "Several hundred Marines designated as the primary exercise force.",
-          "Coordination coincides with elevated air-mobility traffic across the Southeast.",
-          "Public schedules list routine readiness objectives."
-        ],
-        context: "ABC News, citing unnamed defense sources, reports the main body heading to Guantanamo Bay for upcoming exercises consists of Marines. No kinetic operation has been announced.",
-        assessment: "Treat as standard readiness posture until paired with amphibious shipping movements or formal NOTAM/maritime exclusion zones.",
-        entities: ["USMC", "Guantanamo Bay", "SOUTHCOM"]
-      },
-      {
-        id: "s3",
-        domain: "GEO",
-        status: "Confirmed",
-        time: "1h ago",
-        source: "NBC + Congressional Briefs",
-        title: "White House signals multi-week decision window on Caribbean posture",
-        lead: "Senior officials indicated any major policy or operational decision remains weeks away while lawmakers press for consultation.",
-        bluf: [
-          "Executive branch states a decision timeline is \"over the next couple of weeks.\"",
-          "Congressional leaders are requesting advance briefing before any action.",
-          "New Congress convenes January 3."
-        ],
-        context: "In remarks to NBC on December 24, the White House indicated no immediate operation is underway and that a broader review remains ongoing.",
-        assessment: "The multi-week window lowers the probability of imminent unilateral action, giving diplomatic and legislative channels room to maneuver.",
-        entities: ["White House", "U.S. Congress", "NSC"]
-      },
-      {
-        id: "s4",
-        domain: "CYBER",
-        status: "Unconfirmed",
-        time: "2h ago",
-        source: "SANS ISC + URLhaus",
-        title: "Uptick in targeted phishing domains mimicking defense logistics portals",
-        lead: "Automated threat feeds flagged a cluster of newly registered lookalike domains targeting maritime and aviation contractors.",
-        bluf: [
-          "Cluster registered within the last 48 hours using recycled SSL templates.",
-          "Targets appear focused on credential harvesting via logistics login clones.",
-          "No confirmed breaches reported publicly."
-        ],
-        context: "Open-source threat intelligence aggregators identified a small spike in newly minted domains resembling defense contractor supply-chain portals.",
-        assessment: "Routine opportunistic campaign or early reconnaissance. Defenders should block flagged IOCs and enforce hardware MFA.",
-        entities: ["SANS ISC", "URLhaus", "Phishing IOCs"]
+        context: "Open-source ADS-B aggregation and flight-tracking reviews confirm an elevated concentration of aerial refueling assets relocating into southeastern U.S. hubs.",
+        assessment: "Confidence is high on airframe counts, moderate on operational intent.",
+        entities: ["KC-135", "KC-46", "ADS-B"]
       }
+    ];
+
+    const FEEDS = [
+      { domain: "MIL", name: "Defense News", url: "https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml" },
+      { domain: "GEO", name: "BBC World", url: "https://feeds.bbci.co.uk/news/world/rss.xml" },
+      { domain: "AVN", name: "The War Zone", url: "https://www.twz.com/feed" },
+      { domain: "CYBER", name: "SANS ISC", url: "https://isc.sans.edu/rssfeed.xml" }
     ];
 
     const personas = [
@@ -742,8 +704,8 @@
     let activeDomain = "ALL";
     let activePersona = personas[0];
     let currentDrawerStory = null;
+    let refreshTimer = null;
 
-    // Elements
     const tickerTrack = document.getElementById("tickerTrack");
     const tickerToggle = document.getElementById("tickerToggle");
     const storyList = document.getElementById("storyList");
@@ -751,9 +713,18 @@
     const xStorySelect = document.getElementById("xStorySelect");
     const drawer = document.getElementById("deepDiveDrawer");
     const backdrop = document.getElementById("drawerBackdrop");
+    const refreshIntervalSelect = document.getElementById("refreshIntervalSelect");
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const settingsStatus = document.getElementById("settingsStatus");
+
+    function stripHtml(str) {
+      const tmp = document.createElement("div");
+      tmp.innerHTML = str || "";
+      return (tmp.textContent || tmp.innerText || "").replace(/\s+/g, " ").trim();
+    }
 
     function renderTicker() {
-      const html = stories.map(s =>
+      const html = stories.slice(0, 10).map(s =>
         `<span class="ticker-tag">${s.domain}</span>${s.title}<span class="ticker-sep">•</span>`
       ).join("");
       tickerTrack.innerHTML = html + html;
@@ -772,6 +743,10 @@
 
     function renderStories() {
       const filtered = activeDomain === "ALL" ? stories : stories.filter(s => s.domain === activeDomain);
+      if (filtered.length === 0) {
+        storyList.innerHTML = `<div class="card"><div class="card-lead" style="margin:0;">No items in this domain yet. Tap Sync or switch to All.</div></div>`;
+        return;
+      }
       storyList.innerHTML = filtered.map(s => `
         <article class="card">
           <div class="card-meta">
@@ -805,6 +780,14 @@
       document.getElementById("ddContext").textContent = s.context;
       document.getElementById("ddAssessment").textContent = s.assessment;
       document.getElementById("ddEntities").innerHTML = s.entities.map(e => `<span class="entity-tag">${e}</span>`).join("");
+
+      const linkEl = document.getElementById("ddSourceLink");
+      if (s.url) {
+        linkEl.href = s.url;
+        linkEl.style.display = "inline-block";
+      } else {
+        linkEl.style.display = "none";
+      }
 
       backdrop.classList.add("open");
       drawer.classList.add("open");
@@ -882,7 +865,7 @@
       let text = "";
 
       if (fmt === "single") {
-        text = `[${s.domain} | ${s.status.toUpperCase()}] ${s.title}.\n\n• ${s.bluf[0]}\n• ${s.bluf[1]}\n\nSource: ${s.source} #OSINT`;
+        text = `[${s.domain} | ${s.status.toUpperCase()}] ${s.title}.\n\n• ${s.bluf[0]}\n${s.url ? `\nSource: ${s.source} (${s.url}) #OSINT` : `\nSource: ${s.source} #OSINT`}`;
       } else if (fmt === "thread") {
         text = `1/3 [${s.domain} | ${s.status.toUpperCase()}] ${s.title}\n\n${s.lead}\n\n2/3 Key details:\n• ${s.bluf.join("\n• ")}\n\n3/3 Assessment:\n${s.assessment}\n\nSource: ${s.source} #OSINT`;
       } else {
@@ -905,29 +888,118 @@
       document.getElementById("xCharCount").textContent = "Copied to clipboard!";
     });
 
-    // Settings & Gemini API
-    const apiKeyInput = document.getElementById("apiKeyInput");
-    const settingsStatus = document.getElementById("settingsStatus");
+    // Live RSS Sync via rss2json
+    async function syncLiveFeeds() {
+      const statusEl = document.getElementById("syncStatus");
+      const refreshBtn = document.getElementById("refreshBtn");
+      statusEl.textContent = "Syncing live OSINT feeds...";
+      refreshBtn.textContent = "↻ ...";
 
+      try {
+        const results = await Promise.allSettled(
+          FEEDS.map(f =>
+            fetch(`https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(f.url)}`)
+              .then(r => {
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                return r.json();
+              })
+              .then(data => (data.items || []).slice(0, 3).map((item, idx) => {
+                const cleanDesc = stripHtml(item.description || item.content || "");
+                return {
+                  id: `${f.domain}-${idx}-${Date.now()}`,
+                  domain: f.domain,
+                  status: "Developing",
+                  time: item.pubDate
+                    ? new Date(item.pubDate.replace(/-/g, "/")).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                    : "Recent",
+                  source: f.name,
+                  url: item.link || "",
+                  title: stripHtml(item.title),
+                  lead: cleanDesc ? (cleanDesc.slice(0, 175) + (cleanDesc.length > 175 ? "..." : "")) : "Tap Deep Dive for details.",
+                  bluf: [
+                    `Reported via ${f.name} public RSS feed.`,
+                    "Tap Deep Dive for full excerpt and original link."
+                  ],
+                  context: cleanDesc || "Full text available at the original source link below.",
+                  assessment: `Live OSINT pull from ${f.name}. Cross-reference before treating as confirmed.`,
+                  entities: [f.name, f.domain]
+                };
+              }))
+          )
+        );
+
+        const liveItems = results
+          .filter(r => r.status === "fulfilled")
+          .flatMap(r => r.value);
+
+        if (liveItems.length > 0) {
+          stories.length = 0;
+          stories.push(...liveItems);
+          renderTicker();
+          renderStories();
+          populateXSelect();
+          statusEl.textContent = `Synced ${liveItems.length} live items at ${new Date().toLocaleTimeString()} • Auto-refresh: ${refreshIntervalSelect.value}m`;
+        } else {
+          statusEl.textContent = "Feed proxy returned no items; keeping cached stories.";
+        }
+      } catch (err) {
+        statusEl.textContent = `Sync failed: ${err.message}`;
+      } finally {
+        refreshBtn.textContent = "↻ Sync";
+      }
+    }
+
+    function scheduleAutoRefresh() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      const mins = parseInt(localStorage.getItem("osint_refresh_mins") || refreshIntervalSelect.value, 10) || 10;
+      refreshIntervalSelect.value = String(mins);
+      refreshTimer = setInterval(syncLiveFeeds, mins * 60 * 1000);
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", syncLiveFeeds);
+
+    // Settings & Gemini API with 503 retry + model fallback
     apiKeyInput.value = localStorage.getItem("osint_gemini_key") || "";
 
     document.getElementById("saveSettingsBtn").addEventListener("click", () => {
       localStorage.setItem("osint_gemini_key", apiKeyInput.value.trim());
+      localStorage.setItem("osint_refresh_mins", refreshIntervalSelect.value);
+      scheduleAutoRefresh();
       settingsStatus.textContent = "Settings saved locally.";
     });
 
     async function callGemini(prompt) {
       const key = (localStorage.getItem("osint_gemini_key") || apiKeyInput.value).trim();
       if (!key) throw new Error("No Gemini API key saved in Settings.");
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${encodeURIComponent(key)}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = await res.json();
-      return data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response text returned.";
+
+      const models = ["gemini-flash-latest", "gemini-3.5-flash-lite"];
+      let lastError = null;
+
+      for (const model of models) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const res = await fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            });
+            if (res.status === 503 && attempt === 0) {
+              await new Promise(r => setTimeout(r, 1500));
+              continue;
+            }
+            if (!res.ok) {
+              lastError = new Error(`HTTP ${res.status} (${model})`);
+              break;
+            }
+            const data = await res.json();
+            return data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response text returned.";
+          } catch (e) {
+            lastError = e;
+          }
+        }
+      }
+      throw lastError || new Error("All models failed.");
     }
 
     document.getElementById("testKeyBtn").addEventListener("click", async () => {
@@ -943,16 +1015,12 @@
     document.getElementById("runPersonaBtn").addEventListener("click", async () => {
       const out = document.getElementById("personaOutput");
       out.textContent = `Drafting ${activePersona.name} brief...`;
-      const digest = stories.map(s => `[${s.domain}/${s.status}] ${s.title} — ${s.bluf.join(" ")}`).join("\n");
+      const digest = stories.slice(0, 8).map(s => `[${s.domain}/${s.status}] ${s.title} — ${s.lead}`).join("\n");
       try {
-        out.textContent = await callGemini(`You are a ${activePersona.name}. ${activePersona.desc}\nWrite a crisp, high-signal briefing based on these OSINT items:\n\n${digest}`);
+        out.textContent = await callGemini(`You are a ${activePersona.name}. ${activePersona.desc}\nWrite a crisp, high-signal briefing based on these live OSINT items:\n\n${digest}`);
       } catch (err) {
-        out.textContent = `Error: ${err.message}. Add or verify your Gemini API key in Settings.`;
+        out.textContent = `Error: ${err.message}. Try again in a moment or verify your key in Settings.`;
       }
-    });
-
-    document.getElementById("refreshBtn").addEventListener("click", () => {
-      document.getElementById("syncStatus").textContent = `Synced at ${new Date().toLocaleTimeString()}`;
     });
 
     // Init
@@ -961,6 +1029,8 @@
     renderTeam();
     populateXSelect();
     draftXPost();
+    scheduleAutoRefresh();
+    syncLiveFeeds();
   </script>
 </body>
 </html>

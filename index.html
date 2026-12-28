@@ -1,1309 +1,966 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Briefing Room" />
-  <meta name="theme-color" content="#0B1120" />
-  <title>Briefing Room OSINT</title>
-
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <!-- Google Fonts: Playfair Display (Editorial Serif) & Inter (Clean UI Sans) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet" />
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            navy: {
-              950: '#070B14',
-              900: '#0B1120',
-              800: '#131B2E',
-              700: '#1E293B',
-              600: '#2A3A54',
-            },
-            gold: {
-              400: '#F7D160',
-              500: '#F5C542',
-              600: '#EAB308',
-            },
-          },
-          fontFamily: {
-            serif: ['"Playfair Display"', 'Georgia', 'serif'],
-            sans: ['"Inter"', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
-
+  <title>The Briefing Room — OSINT</title>
   <style>
-    /* Global base & iOS safe-area polish */
-    html, body {
-      background-color: #070B14;
-      color: #CBD5E1;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    :root {
+      --bg-navy: #0c1425;
+      --bg-card: #141f38;
+      --bg-card-hover: #1a2847;
+      --border: #263659;
+      --gold: #d4af37;
+      --gold-soft: rgba(212, 175, 55, 0.16);
+      --text-main: #f3f5f8;
+      --text-muted: #98a6c0;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
       -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: contain;
     }
 
-    /* Hide scrollbars cleanly */
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
+    html, body {
+      background: var(--bg-navy);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
     }
 
-    /* Sticky RAPID Marquee Animation */
-    @keyframes marqueeScroll {
-      0% { transform: translateX(0%); }
-      100% { transform: translateX(-50%); }
-    }
-    .marquee-track {
+    /* Sticky RAPID Ticker */
+    .ticker-bar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: #080e1a;
+      border-bottom: 1px solid var(--border);
       display: flex;
-      width: max-content;
-      animation: marqueeScroll 38s linear infinite;
+      align-items: center;
+      height: 38px;
+      padding-top: var(--safe-top);
+      box-sizing: content-box;
     }
-    .marquee-track.paused {
+
+    .ticker-badge {
+      background: var(--gold);
+      color: #080e1a;
+      font-weight: 800;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      padding: 0 10px;
+      height: 38px;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .ticker-track-wrap {
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      position: relative;
+    }
+
+    .ticker-track {
+      display: inline-block;
+      padding-left: 100%;
+      animation: marquee 32s linear infinite;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    .ticker-track.paused {
       animation-play-state: paused;
     }
 
-    /* Subtle fade-in for view switches */
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-in {
-      animation: fadeInUp 0.25s ease-out forwards;
+    .ticker-tag {
+      display: inline-block;
+      background: rgba(212, 175, 55, 0.2);
+      color: var(--gold);
+      font-weight: 700;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 3px;
+      margin-right: 6px;
     }
 
-    /* Safe area padding for iPhone notch / home indicator */
-    .pt-safe {
-      padding-top: env(safe-area-inset-top, 0px);
+    .ticker-sep {
+      color: var(--text-muted);
+      margin: 0 18px;
     }
-    .pb-safe {
-      padding-bottom: env(safe-area-inset-bottom, 0px);
+
+    @keyframes marquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
     }
-        /* Mobile fix: keep Deep Dive drawer full-width on iPhone */
+
+    .ticker-btn {
+      background: transparent;
+      border: none;
+      border-left: 1px solid var(--border);
+      color: var(--text-muted);
+      width: 38px;
+      height: 38px;
+      font-size: 13px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Main Container */
+    .app-shell {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 14px calc(88px + var(--safe-bottom));
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 26px;
+      line-height: 1.15;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .sub {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    .refresh-pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Filter Chips */
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .chips::-webkit-scrollbar { display: none; }
+
+    .chip {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .chip.active {
+      background: var(--gold-soft);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-confirmed { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+    .badge-developing { background: rgba(245, 158, 11, 0.16); color: #fbbf24; }
+    .badge-unconfirmed { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+    .badge-domain { background: rgba(59, 130, 246, 0.16); color: #60a5fa; text-transform: uppercase; }
+
+    .meta-time {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+
+    .card-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 20px;
+      line-height: 1.25;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .card-lead {
+      font-size: 14px;
+      line-height: 1.48;
+      color: #d6deed;
+      margin-bottom: 10px;
+    }
+
+    .bluf-list {
+      padding-left: 18px;
+      margin-bottom: 12px;
+      color: #cbd5e6;
+      font-size: 13.5px;
+      line-height: 1.5;
+    }
+
+    .bluf-list li { margin-bottom: 5px; }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: #10192e;
+      color: var(--text-main);
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .btn-primary {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #080e1a;
+    }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Team Persona Grid */
+    .team-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .team-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text-main);
+      width: 100%;
+    }
+
+    .team-item.active {
+      border-color: var(--gold);
+      background: rgba(212, 175, 55, 0.08);
+    }
+
+    .team-icon {
+      font-size: 18px;
+      width: 28px;
+      text-align: center;
+    }
+
+    .team-name {
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .team-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Form Controls */
+    label.field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+    }
+
+    select, input, textarea {
+      width: 100%;
+      background: #0d1527;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-main);
+      padding: 10px 12px;
+      font-size: 14px;
+      font-family: inherit;
+      margin-bottom: 12px;
+    }
+
+    textarea { min-height: 150px; line-height: 1.45; resize: vertical; }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: rgba(8, 14, 26, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding: 8px 6px calc(8px + var(--safe-bottom));
+    }
+
+    .nav-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 600;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+
+    .nav-btn span.ico { font-size: 18px; }
+    .nav-btn.active { color: var(--gold); }
+
+    /* Deep Dive Drawer (Mobile Full-Width Fixed) */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 16, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 90;
+      display: none;
+    }
+    .drawer-backdrop.open { display: block; }
+
+    .deep-dive-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-width: 520px;
+      height: 100dvh;
+      background: #0d1629;
+      border-left: 1px solid var(--border);
+      z-index: 100;
+      transform: translateX(100%);
+      transition: transform 0.25s ease;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: calc(16px + var(--safe-top)) 16px calc(96px + var(--safe-bottom));
+      box-sizing: border-box;
+    }
+
+    .deep-dive-drawer.open {
+      transform: translateX(0);
+    }
+
+    /* Guarantee edge-to-edge full width on iPhone/mobile */
     @media (max-width: 768px) {
-      .drawer,
-      .deep-dive-drawer,
-      [id*="drawer"],
-      [class*="drawer"] {
-        position: fixed !important;
-        inset: 0 !important;
+      .deep-dive-drawer {
         left: 0 !important;
         right: 0 !important;
         width: 100vw !important;
         max-width: 100vw !important;
-        height: 100dvh !important;
-        margin: 0 !important;
-        transform: translateX(0) !important;
-        border-radius: 0 !important;
-        overflow-y: auto !important;
-        overflow-x: hidden !important;
-        box-sizing: border-box !important;
-        padding: 1.25rem 1rem 5rem !important;
+        border-left: none !important;
+      }
     }
-  }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .drawer-close {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    .drawer-section {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .drawer-section h3 {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .drawer-section p {
+      font-size: 14px;
+      line-height: 1.5;
+      color: #d6deed;
+    }
+
+    .entity-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .entity-tag {
+      background: #0d1527;
+      border: 1px solid var(--border);
+      color: #cbd5e6;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    .status-msg {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
   </style>
 </head>
-<body class="flex justify-center min-h-screen bg-navy-950">
+<body>
 
-  <!-- App Shell: Mobile-first iPhone container centered on desktop -->
-  <div id="appShell" class="relative w-full max-w-[480px] min-h-screen bg-navy-900 text-slate-300 shadow-2xl border-x border-navy-800/80 flex flex-col">
-
-    <!-- ==================== STICKY TOP RAPID TICKER ==================== -->
-    <header class="sticky top-0 z-40 bg-navy-950/95 backdrop-blur-md border-b border-navy-700/80 pt-safe">
-      <!-- Top Bar -->
-      <div class="flex items-center justify-between px-4 py-2.5">
-        <div class="flex items-center gap-2">
-          <div class="w-2 h-2 rounded-full bg-gold-500 animate-pulse"></div>
-          <span class="font-serif font-bold text-white tracking-tight text-base">The Briefing Room</span>
-          <span class="text-[10px] font-semibold uppercase tracking-widest px-1.5 py-0.5 rounded bg-navy-800 text-gold-500 border border-gold-500/30">OSINT</span>
-        </div>
-        <button id="btnManualRefresh" onclick="handleManualRefresh()" class="flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-gold-400 active:scale-95 transition px-2.5 py-1 rounded-full bg-navy-800 border border-navy-700">
-          <svg id="refreshIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span id="refreshLabel">Refresh</span>
-        </button>
-      </div>
-
-      <!-- RAPID Ticker Row -->
-      <div class="flex items-center bg-navy-800/90 border-t border-navy-700/60 h-9 overflow-hidden">
-        <!-- Fixed Gold RAPID Badge -->
-        <div class="shrink-0 z-10 flex items-center justify-center bg-gold-500 text-navy-950 font-bold text-[11px] tracking-widest px-2.5 h-full shadow-md">
-          RAPID
-        </div>
-
-        <!-- Scrolling Marquee Content -->
-        <div class="flex-1 overflow-hidden relative h-full flex items-center">
-          <div id="tickerTrack" class="marquee-track items-center gap-6 pl-4">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-
-        <!-- Play / Pause Button -->
-        <button id="btnTickerToggle" onclick="toggleTicker()" aria-label="Toggle ticker" class="shrink-0 z-10 flex items-center justify-center w-9 h-full bg-navy-800 border-l border-navy-700 text-slate-300 hover:text-gold-400 transition">
-          <svg id="tickerIconPause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
-            <rect x="6" y="4" width="4" height="16" rx="1"></rect>
-            <rect x="14" y="4" width="4" height="16" rx="1"></rect>
-          </svg>
-          <svg id="tickerIconPlay" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M8 5v14l11-7z"></path>
-          </svg>
-        </button>
-      </div>
-
-      <!-- Subtle Status Bar -->
-      <div class="flex items-center justify-between px-4 py-1 bg-navy-950/80 text-[10px] text-slate-400 border-t border-navy-800/60">
-        <div class="flex items-center gap-1.5">
-          <span id="feedStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span id="feedStatusText">Live OSINT + Curated Fallback Ready</span>
-        </div>
-        <div class="font-mono text-slate-400">
-          Next sync: <span id="countdownText" class="text-gold-400 font-semibold">10:00</span>
-        </div>
-      </div>
-    </header>
-
-    <!-- ==================== MAIN CONTENT AREA ==================== -->
-    <main class="flex-1 overflow-y-auto px-4 pt-4 pb-28 no-scrollbar">
-
-      <!-- TAB 1: MAIN BOARD (BLUF Feed) -->
-      <section id="tab-board" class="animate-fade-in space-y-4">
-        <!-- Intro tagline -->
-        <p class="text-xs leading-relaxed text-slate-400">
-          Open-source intelligence, decoded: what happened, confidence verification, and chief-of-staff assessments.
-        </p>
-
-        <!-- Domain Filter Chips -->
-        <div id="domainFilters" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          <!-- Populated by JS -->
-        </div>
-
-        <!-- Hero "Biggest Overnight Change" Card -->
-        <div id="heroStoryContainer"></div>
-
-        <!-- Section Header -->
-        <div class="flex items-center justify-between pt-2">
-          <h2 class="text-xs font-semibold uppercase tracking-widest text-slate-400">Active Intel Feed</h2>
-          <span id="storyCountBadge" class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-navy-800 text-slate-300 border border-navy-700">0 items</span>
-        </div>
-
-        <!-- Story Cards List -->
-        <div id="storyFeedList" class="space-y-3.5"></div>
-      </section>
-
-      <!-- TAB 2: TEAM (Multi-Persona AI Staffers) -->
-      <section id="tab-team" class="hidden animate-fade-in space-y-4">
-        <div>
-          <h1 class="font-serif text-2xl font-bold text-white">Team</h1>
-          <p class="text-xs text-slate-400 mt-1">
-            Switch between specialized briefing room lenses to analyze the current OSINT picture.
-          </p>
-        </div>
-
-        <!-- Team Roles List (Matches Screenshot Aesthetic) -->
-        <div id="teamRolesList" class="bg-navy-800/80 border border-navy-700 rounded-xl overflow-hidden divide-y divide-navy-700/70">
-          <!-- Populated by JS -->
-        </div>
-
-        <!-- Active Persona Briefing Output Card -->
-        <div id="personaBriefingCard" class="bg-navy-800 border border-gold-500/40 rounded-xl p-4 shadow-lg space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span id="personaOutputBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-gold-500/15 text-gold-400 border border-gold-500/30">Chief of Staff</span>
-              <span id="personaEngineTag" class="text-[10px] text-slate-400">Template Mode</span>
-            </div>
-            <button onclick="generateLivePersonaAnalysis()" id="btnGeneratePersona" class="text-xs font-semibold text-navy-950 bg-gold-500 hover:bg-gold-400 active:scale-95 transition px-3 py-1.5 rounded-lg">
-              Refresh Brief
-            </button>
-          </div>
-          <div id="personaOutputContent" class="text-sm text-slate-200 leading-relaxed space-y-2.5">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 3: X STUDIO (Social Media Post Generator) -->
-      <section id="tab-xstudio" class="hidden animate-fade-in space-y-4">
-        <div>
-          <h1 class="font-serif text-2xl font-bold text-white">X Studio</h1>
-          <p class="text-xs text-slate-400 mt-1">
-            Turn any OSINT report into a crisp, high-signal breaking post or thread for X/Twitter.
-          </p>
-        </div>
-
-        <!-- Story Selector -->
-        <div class="bg-navy-800 border border-navy-700 rounded-xl p-3.5 space-y-3">
-          <div>
-            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Source Intel</label>
-            <select id="xStorySelect" onchange="handleXStoryChange()" class="w-full bg-navy-900 border border-navy-600 text-white text-xs rounded-lg px-3 py-2.5 focus:outline-none focus:border-gold-500">
-              <!-- Populated by JS -->
-            </select>
-          </div>
-
-          <!-- Custom Intel Input (shown when Custom selected) -->
-          <div id="xCustomInputWrap" class="hidden">
-            <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Custom Intel / Notes</label>
-            <textarea id="xCustomText" rows="3" placeholder="Paste raw OSINT notes, flight callsigns, or headlines..." oninput="buildXDraft()" class="w-full bg-navy-900 border border-navy-600 text-white text-xs rounded-lg px-3 py-2 focus:outline-none focus:border-gold-500"></textarea>
-          </div>
-
-          <!-- Format & Tone Row -->
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Format</label>
-              <select id="xFormatSelect" onchange="buildXDraft()" class="w-full bg-navy-900 border border-navy-600 text-white text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:border-gold-500">
-                <option value="single">Single Breaking Tweet</option>
-                <option value="thread">3-Part Thread</option>
-                <option value="analysis">Analytical Breakdown</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Tone</label>
-              <select id="xToneSelect" onchange="buildXDraft()" class="w-full bg-navy-900 border border-navy-600 text-white text-xs rounded-lg px-2.5 py-2 focus:outline-none focus:border-gold-500">
-                <option value="urgent">Urgent Breaking</option>
-                <option value="neutral">Neutral Analyst</option>
-                <option value="hook">Thread Hook</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Toggles -->
-          <div class="flex items-center justify-between pt-1">
-            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-              <input type="checkbox" id="xIncludeSources" checked onchange="buildXDraft()" class="accent-gold-500 w-4 h-4 rounded" />
-              Include Source Tag
-            </label>
-            <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-              <input type="checkbox" id="xIncludeConfidence" checked onchange="buildXDraft()" class="accent-gold-500 w-4 h-4 rounded" />
-              Confidence Label
-            </label>
-          </div>
-
-          <button onclick="generateLiveXPost()" id="btnAiPolishX" class="w-full flex items-center justify-center gap-2 text-xs font-semibold text-navy-950 bg-gold-500 hover:bg-gold-400 active:scale-[0.99] transition py-2.5 rounded-lg">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-            Polish Draft with AI (Gemini / Smart Template)
-          </button>
-        </div>
-
-        <!-- Preview Cards -->
-        <div id="xPreviewContainer" class="space-y-3">
-          <!-- Populated by JS -->
-        </div>
-
-        <!-- Copy Thread Action -->
-        <button onclick="copyAllXPosts()" class="w-full flex items-center justify-center gap-2 text-xs font-semibold text-white bg-navy-800 hover:bg-navy-700 border border-navy-600 active:scale-[0.99] transition py-3 rounded-xl">
-          <svg class="w-4 h-4 text-gold-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-          </svg>
-          Copy Full Draft to Clipboard
-        </button>
-      </section>
-
-      <!-- TAB 4: SETTINGS -->
-      <section id="tab-settings" class="hidden animate-fade-in space-y-4">
-        <div>
-          <h1 class="font-serif text-2xl font-bold text-white">Settings</h1>
-          <p class="text-xs text-slate-400 mt-1">
-            Configure your free Gemini API key, auto-refresh timer, and public OSINT feeds.
-          </p>
-        </div>
-
-        <!-- Gemini API Key Card -->
-        <div class="bg-navy-800 border border-navy-700 rounded-xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-white">Gemini API Key (Free Tier)</h2>
-            <span id="apiKeyStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-navy-900 text-slate-400 border border-navy-700">Not Set</span>
-          </div>
-          <p class="text-[11px] text-slate-400 leading-relaxed">
-            Stored strictly in your browser's <code class="text-gold-400">localStorage</code> and sent only to Google's Gemini endpoint for live Team persona analyses and X post polishing.
-          </p>
-          <input type="password" id="geminiKeyInput" placeholder="AIzaSy..." class="w-full bg-navy-900 border border-navy-600 text-white text-xs rounded-lg px-3 py-2.5 focus:outline-none focus:border-gold-500 font-mono" />
-          <div class="flex gap-2">
-            <button onclick="saveApiKey()" class="flex-1 bg-gold-500 hover:bg-gold-400 text-navy-950 font-semibold text-xs py-2 rounded-lg transition">Save Key</button>
-            <button onclick="clearApiKey()" class="px-4 bg-navy-900 hover:bg-navy-700 text-slate-300 border border-navy-600 font-medium text-xs py-2 rounded-lg transition">Clear</button>
-          </div>
-        </div>
-
-        <!-- Auto-Refresh Interval -->
-        <div class="bg-navy-800 border border-navy-700 rounded-xl p-4 space-y-2.5">
-          <h2 class="text-sm font-semibold text-white">Auto-Refresh Interval</h2>
-          <select id="refreshIntervalSelect" onchange="saveRefreshInterval()" class="w-full bg-navy-900 border border-navy-600 text-white text-xs rounded-lg px-3 py-2.5 focus:outline-none focus:border-gold-500">
-            <option value="5">Every 5 minutes</option>
-            <option value="10">Every 10 minutes</option>
-            <option value="15">Every 15 minutes</option>
-            <option value="0">Off (Manual Refresh Only)</option>
-          </select>
-        </div>
-
-        <!-- OSINT Feed Sources -->
-        <div class="bg-navy-800 border border-navy-700 rounded-xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold text-white">OSINT Sources & Feeds</h2>
-            <span class="text-[10px] text-emerald-400 font-medium">Free Public APIs</span>
-          </div>
-          <div id="sourcesToggleList" class="space-y-2.5">
-            <!-- Populated by JS -->
-          </div>
-        </div>
-
-        <!-- TestFlight / PWA Guide -->
-        <div class="bg-navy-800/80 border border-navy-700 rounded-xl p-4 space-y-2">
-          <h2 class="text-sm font-semibold text-gold-400">iPhone Home Screen & TestFlight Path</h2>
-          <ol class="text-xs text-slate-300 space-y-1.5 list-decimal list-inside leading-relaxed">
-            <li><strong class="text-white">Test Immediately (Free):</strong> Open in Safari → tap Share → <span class="text-gold-400">Add to Home Screen</span> for full-screen PWA mode.</li>
-            <li><strong class="text-white">Build for TestFlight:</strong> Wrap this UI in Expo / React Native, run <code class="text-[11px] bg-navy-950 px-1 py-0.5 rounded">eas build -p ios</code> from Windows (15 free cloud builds/mo), and submit directly to Apple TestFlight.</li>
-          </ol>
-        </div>
-
-        <!-- Data Management -->
-        <div class="flex gap-2 pb-2">
-          <button onclick="exportLocalData()" class="flex-1 bg-navy-800 hover:bg-navy-700 border border-navy-600 text-slate-200 font-medium text-xs py-2.5 rounded-xl transition">Export Data (JSON)</button>
-          <button onclick="resetLocalData()" class="flex-1 bg-red-950/50 hover:bg-red-900/60 border border-red-800/60 text-red-300 font-medium text-xs py-2.5 rounded-xl transition">Reset App Data</button>
-        </div>
-      </section>
-
-    </main>
-
-    <!-- ==================== STICKY BOTTOM TAB NAVIGATION ==================== -->
-    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-40 bg-navy-950/95 backdrop-blur-md border-t border-navy-700/80 pb-safe">
-      <div class="grid grid-cols-4 h-16">
-        <button onclick="switchTab('board')" id="nav-board" class="nav-btn flex flex-col items-center justify-center gap-1 text-gold-400 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-          </svg>
-          <span class="text-[10px] font-medium">Main Board</span>
-        </button>
-
-        <button onclick="switchTab('team')" id="nav-team" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          <span class="text-[10px] font-medium">Team</span>
-        </button>
-
-        <button onclick="switchTab('xstudio')" id="nav-xstudio" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-          </svg>
-          <span class="text-[10px] font-medium">X Studio</span>
-        </button>
-
-        <button onclick="switchTab('settings')" id="nav-settings" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 transition">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-          </svg>
-          <span class="text-[10px] font-medium">Settings</span>
-        </button>
-      </div>
-    </nav>
-
-    <!-- ==================== DEEP DIVE SLIDE-UP MODAL ==================== -->
-    <div id="deepDiveModal" class="fixed inset-0 z-50 hidden">
-      <!-- Backdrop -->
-      <div onclick="closeDeepDive()" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
-      <!-- Drawer Panel -->
-      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] max-h-[88vh] bg-navy-900 border-t border-x border-navy-600 rounded-t-2xl shadow-2xl flex flex-col overflow-hidden animate-fade-in">
-        <!-- Handle & Header -->
-        <div class="px-4 pt-3 pb-3 border-b border-navy-700/80 flex items-center justify-between bg-navy-950/60">
-          <div class="flex items-center gap-2">
-            <span id="ddDomainBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-navy-800 text-gold-400 border border-gold-500/30">MIL</span>
-            <span id="ddConfBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full">Confirmed</span>
-          </div>
-          <button onclick="closeDeepDive()" class="w-8 h-8 rounded-full bg-navy-800 border border-navy-700 flex items-center justify-center text-slate-300 hover:text-white">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <!-- Drawer Scroll Content -->
-        <div class="p-4 overflow-y-auto space-y-4 no-scrollbar pb-8">
-          <h2 id="ddTitle" class="font-serif text-xl font-bold text-white leading-snug"></h2>
-          <div class="flex items-center justify-between text-[11px] text-slate-400">
-            <span id="ddSourceTime"></span>
-            <a id="ddSourceLink" href="#" target="_blank" rel="noopener noreferrer" class="text-gold-400 hover:underline font-medium">View Source ↗</a>
-          </div>
-
-          <div class="bg-navy-800 border border-navy-700 rounded-xl p-3.5 space-y-2">
-            <h3 class="text-[11px] font-bold uppercase tracking-wider text-gold-400">Full Context</h3>
-            <p id="ddContext" class="text-xs text-slate-200 leading-relaxed"></p>
-          </div>
-
-          <div class="bg-navy-800 border border-navy-700 rounded-xl p-3.5 space-y-2">
-            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Assessment & Implications</h3>
-            <p id="ddAssessment" class="text-xs text-slate-300 leading-relaxed"></p>
-          </div>
-
-          <div class="bg-navy-800 border border-navy-700 rounded-xl p-3.5 space-y-2">
-            <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-300">Key Entities & Cross-References</h3>
-            <div id="ddEntities" class="flex flex-wrap gap-1.5"></div>
-          </div>
-
-          <button id="ddOpenXBtn" onclick="openStoryInXStudioFromModal()" class="w-full flex items-center justify-center gap-2 bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-xs py-3 rounded-xl transition">
-            Draft X / Twitter Post from this Intel
-          </button>
-        </div>
-      </div>
+  <!-- Top RAPID Ticker -->
+  <div class="ticker-bar">
+    <div class="ticker-badge">RAPID</div>
+    <div class="ticker-track-wrap">
+      <div class="ticker-track" id="tickerTrack"></div>
     </div>
-
-    <!-- ==================== TOAST MESSAGE BOX (No alert()) ==================== -->
-    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-[60] hidden bg-navy-800 border border-gold-500/50 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl transition-all">
-      <span id="toastText">Copied!</span>
-    </div>
-
+    <button class="ticker-btn" id="tickerToggle" title="Pause/Resume">II</button>
   </div>
 
-  <!-- ==================== APPLICATION LOGIC ==================== -->
+  <div class="app-shell">
+    <!-- MAIN BOARD VIEW -->
+    <section id="view-board" class="view active">
+      <div class="header-top">
+        <div>
+          <div class="eyebrow">The Briefing Room</div>
+          <h1>Main Board</h1>
+          <div class="sub">Open-source intelligence, decoded: BLUF cards with verification badges and deep-dive briefs.</div>
+        </div>
+        <button class="refresh-pill" id="refreshBtn">↻ Sync</button>
+      </div>
+
+      <div class="chips" id="domainChips">
+        <button class="chip active" data-domain="ALL">All</button>
+        <button class="chip" data-domain="MIL">MIL / Defense</button>
+        <button class="chip" data-domain="AVN">Aviation</button>
+        <button class="chip" data-domain="GEO">Geopolitics</button>
+        <button class="chip" data-domain="CYBER">Cyber</button>
+        <button class="chip" data-domain="POL">Politics</button>
+      </div>
+
+      <div id="storyList"></div>
+      <div class="status-msg" id="syncStatus">Auto-refresh interval: 10m • Ready</div>
+    </section>
+
+    <!-- TEAM VIEW -->
+    <section id="view-team" class="view">
+      <div class="header-top">
+        <div>
+          <div class="eyebrow">Role Lenses</div>
+          <h1>Team</h1>
+          <div class="sub">Switch staffer perspectives to re-brief the current OSINT feed using your Gemini API key.</div>
+        </div>
+      </div>
+
+      <div class="team-list" id="teamList"></div>
+
+      <div class="card">
+        <div class="card-meta">
+          <span class="badge badge-domain" id="activePersonaBadge">Chief of Staff</span>
+        </div>
+        <button class="btn btn-primary" style="width:100%; margin-bottom:12px;" id="runPersonaBtn">Generate Persona Brief</button>
+        <div id="personaOutput" style="font-size:14px; line-height:1.55; color:#d6deed; white-space:pre-wrap;">Select a staffer above and tap Generate Persona Brief to synthesize the latest board items through their lens.</div>
+      </div>
+    </section>
+
+    <!-- X STUDIO VIEW -->
+    <section id="view-x" class="view">
+      <div class="header-top">
+        <div>
+          <div class="eyebrow">Comms &amp; Distribution</div>
+          <h1>X Studio</h1>
+          <div class="sub">Turn any BLUF card into a ready-to-post OSINT update or thread.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <label class="field-label" for="xStorySelect">Story Source</label>
+        <select id="xStorySelect"></select>
+
+        <label class="field-label" for="xFormatSelect">Post Format</label>
+        <select id="xFormatSelect">
+          <option value="single">Single Breaking Post</option>
+          <option value="thread">3-Part OSINT Thread</option>
+          <option value="analytical">Analytical Breakdown</option>
+        </select>
+
+        <button class="btn btn-primary" style="width:100%; margin-bottom:12px;" id="generateXBtn">Draft Post</button>
+
+        <label class="field-label" for="xOutput">Draft Output</label>
+        <textarea id="xOutput" placeholder="Your drafted X post will appear here..."></textarea>
+
+        <div class="card-actions">
+          <button class="btn" id="copyXBtn">Copy to Clipboard</button>
+        </div>
+        <div class="status-msg" id="xCharCount">0 characters</div>
+      </div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="view-settings" class="view">
+      <div class="header-top">
+        <div>
+          <div class="eyebrow">Configuration</div>
+          <h1>Settings</h1>
+          <div class="sub">Stored locally on your device. No servers or paid subscriptions required.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <label class="field-label" for="apiKeyInput">Gemini API Key (Google AI Studio)</label>
+        <input type="password" id="apiKeyInput" placeholder="AIza..." />
+
+        <label class="field-label" for="refreshIntervalSelect">Auto-Refresh Interval</label>
+        <select id="refreshIntervalSelect">
+          <option value="5">Every 5 minutes</option>
+          <option value="10" selected>Every 10 minutes</option>
+          <option value="15">Every 15 minutes</option>
+        </select>
+
+        <div class="card-actions">
+          <button class="btn btn-primary" id="saveSettingsBtn">Save Settings</button>
+          <button class="btn" id="testKeyBtn">Test Key</button>
+        </div>
+        <div class="status-msg" id="settingsStatus"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-view="board"><span class="ico">🏠</span>Main Board</button>
+    <button class="nav-btn" data-view="team"><span class="ico">👥</span>Team</button>
+    <button class="nav-btn" data-view="x"><span class="ico">𝕏</span>X Studio</button>
+    <button class="nav-btn" data-view="settings"><span class="ico">⚙️</span>Settings</button>
+  </nav>
+
+  <!-- Deep Dive Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="deep-dive-drawer" id="deepDiveDrawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="card-meta" style="margin:0;">
+        <span class="badge badge-domain" id="ddDomain">AVN</span>
+        <span class="badge badge-confirmed" id="ddStatus">✓ Confirmed</span>
+      </div>
+      <button class="drawer-close" id="drawerClose" aria-label="Close">✕</button>
+    </div>
+
+    <h2 class="card-title" id="ddTitle" style="font-size:24px;"></h2>
+    <div class="sub" id="ddSource" style="margin-bottom:14px;"></div>
+
+    <div class="drawer-section">
+      <h3>Full Context</h3>
+      <p id="ddContext"></p>
+    </div>
+
+    <div class="drawer-section">
+      <h3>Assessment &amp; Implications</h3>
+      <p id="ddAssessment"></p>
+    </div>
+
+    <div class="drawer-section">
+      <h3>Key Entities &amp; Cross-References</h3>
+      <div class="entity-wrap" id="ddEntities"></div>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;" id="ddSendToX">Draft X Post from This Story</button>
+  </aside>
+
   <script>
-    // ---------------------------------------------------------
-    // 1. DEFAULT DATA & CONFIGURATION
-    // ---------------------------------------------------------
-    const DOMAINS = ['ALL', 'MIL', 'GEO', 'AVN', 'CYBER', 'POL'];
-
-    const DEFAULT_SOURCES = [
-      { id: 'defense_news', name: 'Defense News', domain: 'MIL', enabled: true, rss: 'https://www.defensenews.com/arc/outboundfeeds/rss/' },
-      { id: 'war_zone', name: 'The War Zone', domain: 'MIL', enabled: true, rss: 'https://www.twz.com/feed' },
-      { id: 'bbc_world', name: 'BBC World News', domain: 'GEO', enabled: true, rss: 'https://feeds.bbci.co.uk/news/world/rss.xml' },
-      { id: 'gdelt', name: 'GDELT Project API', domain: 'GEO', enabled: true, rss: null },
-      { id: 'adsblol', name: 'adsb.lol Military Flight Tracking', domain: 'AVN', enabled: true, rss: null },
-      { id: 'sans_isc', name: 'SANS ISC Cyber Diary', domain: 'CYBER', enabled: true, rss: 'https://isc.sans.edu/rssfeed.xml' },
-      { id: 'usni', name: 'USNI News (Maritime)', domain: 'MIL', enabled: true, rss: 'https://news.usni.org/feed' },
-    ];
-
-    const TEAM_ROLES = [
-      { id: 'chief_of_staff', name: 'Chief of Staff', icon: 'clipboard', desc: 'Top-level synthesis, decision windows, and priorities.' },
-      { id: 'rapid_response', name: 'Rapid Response', icon: 'bolt', desc: 'Immediate posture, what changed in the last 2 hours, quick counters.' },
-      { id: 'researcher', name: 'Researcher', icon: 'search', desc: 'Source triangulation, open-source evidence, and data gaps.' },
-      { id: 'explainer', name: 'Explainer', icon: 'bulb', desc: 'Plain-English background on complex military & policy moves.' },
-      { id: 'forecaster', name: 'Forecaster', icon: 'trend', desc: 'Scenarios, probability shifts, and 7-to-30 day watch items.' },
-      { id: 'congressional', name: 'Congressional Staffer', icon: 'capitol', desc: 'Hill oversight angles, War Powers, and appropriation impacts.' },
-      { id: 'dod_staffer', name: 'DoD Staffer', icon: 'shield', desc: 'Force posture, logistics, tanker/CSG readiness, and COCOM view.' },
-      { id: 'press_sec', name: 'Press Secretary', icon: 'megaphone', desc: 'Public framing, Q&A prep, and crisp talking points.' },
-      { id: 'educator', name: 'Educator', icon: 'academic', desc: 'Structured breakdown of doctrine, acronyms, and geopolitics.' },
-      { id: 'designer', name: 'Digital Designer', icon: 'layout', desc: 'Visual storytelling hooks, carousel outlines, and map ideas.' },
-    ];
-
-    // High-signal curated fallback OSINT stories
-    const FALLBACK_STORIES = [
+    const stories = [
       {
-        id: 'osint-1',
-        domain: 'AVN',
-        confidence: 'Confirmed',
-        isHero: true,
-        title: 'Surge of 22+ USAF aerial refueling tankers repositions toward southern hubs',
-        source: 'adsb.lol + AFP Review',
-        timeAgo: '18m ago',
-        url: 'https://globe.adsbexchange.com/',
-        bullets: [
-          'At least 22 KC-135 and KC-46 tankers transited toward Florida airfields over a 24-hour window.',
-          'Earlier open-source counts tracked 19 airframes; additional transits departed Midwest tanker wings overnight.',
-          'No official deployment notice has been issued by Air Mobility Command; exercise support remains plausible.'
+        id: "s1",
+        domain: "AVN",
+        status: "Confirmed",
+        time: "18m ago",
+        source: "adsb.lol + AFP Review",
+        title: "Surge of 22+ USAF aerial refueling tankers repositions toward southeastern hubs",
+        lead: "Open-source flight tracking confirms an elevated surge in tanker movements over a 24-hour window, up from an earlier count of 19.",
+        bluf: [
+          "22+ KC-135 and KC-46 tankers logged transiting toward Florida airfields.",
+          "An earlier AFP review had tallied 19 airframes moving along the same corridor.",
+          "No official deployment notice issued; movement aligns with exercise or contingency staging."
         ],
-        context: 'Open-source ADS-B aggregation cross-referenced with AFP flight tracking reviews confirms an elevated movement of aerial refueling assets into southeastern U.S. staging bases. Tanker surges of this scale typically precede long-range bomber task force movements, regional contingency readiness, or large joint maritime exercises.',
-        assessment: 'Confidence is high on the airframe count and routing, but moderate on operational intent. Watch for companion RC-135/E-3 ISR departures or maritime task group sailings within the next 48–72 hours.',
-        entities: ['KC-135 Stratotanker', 'KC-46 Pegasus', 'USAF AMC', 'SOUTHCOM', 'MacDill AFB']
+        context: "Open-source ADS-B aggregation and flight-tracking reviews confirm an elevated concentration of aerial refueling assets relocating into southeastern U.S. hubs. Historically, surges of this scale precede long-range force movements, regional contingencies, or major joint maritime exercises.",
+        assessment: "Confidence is high on the airframe counts and routing, moderate on operational intent. Watch for follow-on ISR departures or maritime task group updates within the next 72 hours.",
+        entities: ["KC-135 Stratotanker", "KC-46 Pegasus", "MacDill AFB", "ADS-B Exchange"]
       },
       {
-        id: 'osint-2',
-        domain: 'POL',
-        confidence: 'Confirmed',
-        isHero: false,
-        title: 'Congressional leadership requests formal War Powers briefing ahead of decision window',
-        source: 'Politico / Hill Press',
-        timeAgo: '42m ago',
-        url: 'https://www.politico.com/',
-        bullets: [
-          'Bipartisan Senate Foreign Relations members requested a classified update before any kinetic action.',
-          'White House officials stated a policy decision remains "weeks away" with no active operation ordered.',
-          'Floor calendar marks the new session opening as the earliest procedural marker for committee hearings.'
+        id: "s2",
+        domain: "MIL",
+        status: "Developing",
+        time: "42m ago",
+        source: "ABC + Open Maritime Feeds",
+        title: "Main force of several hundred Marines slated for Guantanamo Bay exercises",
+        lead: "Defense reporting indicates a contingent of Marines will form the main force for upcoming regional exercises at Guantanamo Bay.",
+        bluf: [
+          "Several hundred Marines designated as the primary exercise force.",
+          "Coordination coincides with elevated air-mobility traffic across the Southeast.",
+          "Public schedules list routine readiness objectives."
         ],
-        context: 'Lawmakers from both parties signaled concern over executive authority thresholds following reports of elevated military movements in the Western Hemisphere. Committee staffers are preparing written inquiries regarding rules of engagement and legal authorities.',
-        assessment: 'Expect intensified oversight language and public framing over the next two weeks. Any unilateral action without prior briefing would trigger swift bipartisan pushback on Capitol Hill.',
-        entities: ['SFRC', 'HASC', 'War Powers Resolution', 'White House NSC']
+        context: "ABC News, citing unnamed defense sources, reports the main body heading to Guantanamo Bay for upcoming exercises consists of Marines. No kinetic operation has been announced.",
+        assessment: "Treat as standard readiness posture until paired with amphibious shipping movements or formal NOTAM/maritime exclusion zones.",
+        entities: ["USMC", "Guantanamo Bay", "SOUTHCOM"]
       },
       {
-        id: 'osint-3',
-        domain: 'MIL',
-        confidence: 'Developing',
-        isHero: false,
-        title: 'Amphibious readiness element & Marine force departing East Coast for regional exercises',
-        source: 'USNI News',
-        timeAgo: '1h ago',
-        url: 'https://news.usni.org/',
-        bullets: [
-          'Several hundred Marines embarked for scheduled contingency and harbor security drills.',
-          'AIS beacons show accompanying logistics support vessels transiting south outside standard lanes.',
-          'Officials emphasize routine rotational training while monitoring regional stability.'
+        id: "s3",
+        domain: "GEO",
+        status: "Confirmed",
+        time: "1h ago",
+        source: "NBC + Congressional Briefs",
+        title: "White House signals multi-week decision window on Caribbean posture",
+        lead: "Senior officials indicated any major policy or operational decision remains weeks away while lawmakers press for consultation.",
+        bluf: [
+          "Executive branch states a decision timeline is \"over the next couple of weeks.\"",
+          "Congressional leaders are requesting advance briefing before any action.",
+          "New Congress convenes January 3."
         ],
-        context: 'Maritime OSINT observers noted increased port activity at Norfolk and Morehead City prior to departure. USNI reports confirm a Marine force is deploying south to conduct amphibious and base-defense drills alongside joint assets.',
-        assessment: 'Routine exercises frequently double as visible deterrence signals. Combined with the tanker surge, overall U.S. theater posture is visibly elevated compared to seasonal baselines.',
-        entities: ['USMC', 'USNI News', 'AIS Tracking', 'Atlantic Fleet']
+        context: "In remarks to NBC on December 24, the White House indicated no immediate operation is underway and that a broader review remains ongoing.",
+        assessment: "The multi-week window lowers the probability of imminent unilateral action, giving diplomatic and legislative channels room to maneuver.",
+        entities: ["White House", "U.S. Congress", "NSC"]
       },
       {
-        id: 'osint-4',
-        domain: 'CYBER',
-        confidence: 'Confirmed',
-        isHero: false,
-        title: 'SANS ISC flags surge in scanning targeting edge VPN appliances across defense contractors',
-        source: 'SANS ISC Diary',
-        timeAgo: '2h ago',
-        url: 'https://isc.sans.edu/',
-        bullets: [
-          'Telemetry indicates a 3x spike in automated probing against unpatched SSL-VPN gateways.',
-          'Indicators of compromise overlap with previously documented initial-access broker clusters.',
-          'Network defenders urged to enforce MFA and audit exposed management interfaces immediately.'
+        id: "s4",
+        domain: "CYBER",
+        status: "Unconfirmed",
+        time: "2h ago",
+        source: "SANS ISC + URLhaus",
+        title: "Uptick in targeted phishing domains mimicking defense logistics portals",
+        lead: "Automated threat feeds flagged a cluster of newly registered lookalike domains targeting maritime and aviation contractors.",
+        bluf: [
+          "Cluster registered within the last 48 hours using recycled SSL templates.",
+          "Targets appear focused on credential harvesting via logistics login clones.",
+          "No confirmed breaches reported publicly."
         ],
-        context: 'Global honeypot telemetry aggregated by the SANS Internet Storm Center shows coordinated reconnaissance waves originating from newly rotated VPS infrastructure. The activity specifically fingerprints enterprise perimeter appliances used by small-to-medium defense subcontractors.',
-        assessment: 'High likelihood of opportunistic credential harvesting rather than a single zero-day campaign. Patch compliance and outbound egress filtering sharply reduce exposure.',
-        entities: ['SANS ISC', 'SSL-VPN', 'CISA KEV', 'DIB Sector']
-      },
-      {
-        id: 'osint-5',
-        domain: 'GEO',
-        confidence: 'Unconfirmed',
-        isHero: false,
-        title: 'Reports of commercial shipping rerouting near strait chokepoint following GPS jamming spikes',
-        source: 'GDELT + Maritime Feeds',
-        timeAgo: '3h ago',
-        url: 'https://www.gdeltproject.org/',
-        bullets: [
-          'Multiple merchant vessels reported intermittent GNSS spoofing placing positions inland.',
-          'Regional maritime authorities have not yet issued a formal Notice to Mariners.',
-          'Insurance underwriters monitoring corridor risk premiums overnight.'
-        ],
-        context: 'AIS position-jump anomalies were flagged by open-source maritime monitors over a 6-hour period. Spoofing patterns mirror prior electronic warfare activity designed to degrade commercial navigation and drone guidance.',
-        assessment: 'Treat vessel diversion claims as unconfirmed until corroborated by port authority notices or independent satellite SAR imagery.',
-        entities: ['GNSS Spoofing', 'AIS Anomalies', 'GDELT', 'Maritime Insurance']
+        context: "Open-source threat intelligence aggregators identified a small spike in newly minted domains resembling defense contractor supply-chain portals.",
+        assessment: "Routine opportunistic campaign or early reconnaissance. Defenders should block flagged IOCs and enforce hardware MFA.",
+        entities: ["SANS ISC", "URLhaus", "Phishing IOCs"]
       }
     ];
 
-    // ---------------------------------------------------------
-    // 2. APPLICATION STATE
-    // ---------------------------------------------------------
-    let state = {
-      stories: [...FALLBACK_STORIES],
-      activeDomain: 'ALL',
-      activeTab: 'board',
-      activePersona: 'chief_of_staff',
-      tickerPaused: false,
-      refreshIntervalMin: parseInt(localStorage.getItem('osint_refresh_min') ?? '10', 10),
-      secondsLeft: 600,
-      sources: JSON.parse(localStorage.getItem('osint_sources') || 'null') || DEFAULT_SOURCES,
-      geminiKey: localStorage.getItem('osint_gemini_key') || '',
-      selectedStoryForModal: null,
-      xDrafts: []
-    };
+    const personas = [
+      { id: "cos", icon: "📋", name: "Chief of Staff", desc: "Top-line priorities, decision windows, and executive takeaways." },
+      { id: "rapid", icon: "⚡", name: "Rapid Response", desc: "Fastest framing, rumors to kill, and immediate talking points." },
+      { id: "researcher", icon: "🔍", name: "Researcher", desc: "Source verification, corroboration gaps, and open-source leads." },
+      { id: "explainer", icon: "💡", name: "Explainer", desc: "Plain-English breakdown of why these events matter." },
+      { id: "forecaster", icon: "📈", name: "Forecaster", desc: "Probabilities, next 72-hour indicators, and escalation paths." },
+      { id: "congress", icon: "🏛️", name: "Congressional Staffer", desc: "Legislative oversight, authorities, and committee angles." },
+      { id: "dod", icon: "🛡️", name: "DoD Staffer", desc: "Force posture, air/maritime logistics, and operational readiness." },
+      { id: "press", icon: "📣", name: "Press Secretary", desc: "Public messaging, discipline, and headline-safe summaries." },
+      { id: "educator", icon: "🎓", name: "Educator", desc: "Historical parallels and doctrinal background." },
+      { id: "designer", icon: "🖼️", name: "Digital Designer", desc: "Infographic concepts and visual briefing callouts." }
+    ];
 
-    let timerHandle = null;
+    let activeDomain = "ALL";
+    let activePersona = personas[0];
+    let currentDrawerStory = null;
 
-    // ---------------------------------------------------------
-    // 3. INITIALIZATION
-    // ---------------------------------------------------------
-    window.addEventListener('DOMContentLoaded', () => {
-      state.secondsLeft = state.refreshIntervalMin * 60;
-      initDomainFilters();
-      initTeamRoles();
-      initSettingsUI();
-      populateXStorySelect();
-      renderAll();
-      startCountdownTimer();
-      // Attempt non-blocking live RSS fetch on load
-      fetchLiveOsintFeeds(false);
+    // Elements
+    const tickerTrack = document.getElementById("tickerTrack");
+    const tickerToggle = document.getElementById("tickerToggle");
+    const storyList = document.getElementById("storyList");
+    const teamList = document.getElementById("teamList");
+    const xStorySelect = document.getElementById("xStorySelect");
+    const drawer = document.getElementById("deepDiveDrawer");
+    const backdrop = document.getElementById("drawerBackdrop");
+
+    function renderTicker() {
+      const html = stories.map(s =>
+        `<span class="ticker-tag">${s.domain}</span>${s.title}<span class="ticker-sep">•</span>`
+      ).join("");
+      tickerTrack.innerHTML = html + html;
+    }
+
+    tickerToggle.addEventListener("click", () => {
+      tickerTrack.classList.toggle("paused");
+      tickerToggle.textContent = tickerTrack.classList.contains("paused") ? "▶" : "II";
     });
 
-    function renderAll() {
-      renderTicker();
-      renderMainBoard();
-      renderPersonaBriefing();
-      buildXDraft();
+    function statusClass(status) {
+      if (status === "Confirmed") return "badge-confirmed";
+      if (status === "Developing") return "badge-developing";
+      return "badge-unconfirmed";
     }
 
-    // ---------------------------------------------------------
-    // 4. NAVIGATION & TOAST
-    // ---------------------------------------------------------
-    function switchTab(tabId) {
-      state.activeTab = tabId;
-      ['board', 'team', 'xstudio', 'settings'].forEach(t => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabId);
-        const btn = document.getElementById(`nav-${t}`);
-        if (t === tabId) {
-          btn.classList.add('text-gold-400');
-          btn.classList.remove('text-slate-400');
-        } else {
-          btn.classList.remove('text-gold-400');
-          btn.classList.add('text-slate-400');
-        }
-      });
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toastText').textContent = msg;
-      toast.classList.remove('hidden');
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => toast.classList.add('hidden'), 2600);
-    }
-
-    // ---------------------------------------------------------
-    // 5. TICKER & AUTO-REFRESH TIMER
-    // ---------------------------------------------------------
-    function renderTicker() {
-      const track = document.getElementById('tickerTrack');
-      const itemsHtml = state.stories.map(s => `
-        <button onclick="openDeepDive('${s.id}')" class="flex items-center gap-2 text-xs text-slate-200 hover:text-gold-400 transition whitespace-nowrap">
-          <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-navy-900 text-gold-400 border border-gold-500/30">${s.domain}</span>
-          <span>${escapeHtml(s.title)}</span>
-          <span class="text-slate-600 mx-1">•</span>
-        </button>
-      `).join('');
-      // Duplicate for seamless infinite loop
-      track.innerHTML = itemsHtml + itemsHtml;
-    }
-
-    function toggleTicker() {
-      state.tickerPaused = !state.tickerPaused;
-      const track = document.getElementById('tickerTrack');
-      track.classList.toggle('paused', state.tickerPaused);
-      document.getElementById('tickerIconPause').classList.toggle('hidden', state.tickerPaused);
-      document.getElementById('tickerIconPlay').classList.toggle('hidden', !state.tickerPaused);
-    }
-
-    function startCountdownTimer() {
-      clearInterval(timerHandle);
-      updateCountdownDisplay();
-      if (state.refreshIntervalMin <= 0) return;
-
-      timerHandle = setInterval(() => {
-        state.secondsLeft--;
-        if (state.secondsLeft <= 0) {
-          fetchLiveOsintFeeds(false);
-          state.secondsLeft = state.refreshIntervalMin * 60;
-        }
-        updateCountdownDisplay();
-      }, 1000);
-    }
-
-    function updateCountdownDisplay() {
-      const el = document.getElementById('countdownText');
-      if (state.refreshIntervalMin <= 0) {
-        el.textContent = 'OFF';
-        return;
-      }
-      const m = Math.floor(state.secondsLeft / 60).toString().padStart(2, '0');
-      const s = (state.secondsLeft % 60).toString().padStart(2, '0');
-      el.textContent = `${m}:${s}`;
-    }
-
-    function handleManualRefresh() {
-      const icon = document.getElementById('refreshIcon');
-      icon.classList.add('animate-spin');
-      fetchLiveOsintFeeds(true).finally(() => {
-        setTimeout(() => icon.classList.remove('animate-spin'), 500);
-        if (state.refreshIntervalMin > 0) {
-          state.secondsLeft = state.refreshIntervalMin * 60;
-          updateCountdownDisplay();
-        }
-      });
-    }
-
-    // ---------------------------------------------------------
-    // 6. LIVE RSS FETCHING + SAFE FALLBACK
-    // ---------------------------------------------------------
-    async function fetchLiveOsintFeeds(isManual) {
-      const statusDot = document.getElementById('feedStatusDot');
-      const statusText = document.getElementById('feedStatusText');
-      const activeRss = state.sources.filter(s => s.enabled && s.rss).slice(0, 2);
-
-      if (activeRss.length === 0) {
-        statusText.textContent = 'Curated Local Feed Active';
-        return;
-      }
-
-      try {
-        const fetched = [];
-        for (const src of activeRss) {
-          const apiUrl = `https://api.rss2json.com/v1/api.json?rss_url=${encodeURIComponent(src.rss)}`;
-          const res = await fetch(apiUrl);
-          if (!res.ok) continue;
-          const data = await res.json();
-          if (data.status === 'ok' && Array.isArray(data.items)) {
-            data.items.slice(0, 2).forEach((item, idx) => {
-              const cleanDesc = stripHtml(item.description || item.content || '').slice(0, 180);
-              fetched.push({
-                id: `live-${src.id}-${idx}`,
-                domain: src.domain,
-                confidence: 'Developing',
-                isHero: false,
-                title: item.title,
-                source: src.name,
-                timeAgo: 'Live RSS',
-                url: item.link || '#',
-                bullets: [
-                  cleanDesc ? `${cleanDesc}...` : 'New wire report pulled from open-source RSS feed.',
-                  `Source stream: ${src.name} (${src.domain} domain).`,
-                  'Tap Deep Dive for cross-reference template or X Studio to draft a post.'
-                ],
-                context: cleanDesc || 'Live headline fetched via public RSS bridge. Verify with secondary open-source reporting before issuing formal assessments.',
-                assessment: 'Developing wire item. Treat single-source reporting as preliminary until confirmed by official statements or additional OSINT telemetry.',
-                entities: [src.name, src.domain, 'Open Source Wire']
-              });
-            });
-          }
-        }
-
-        if (fetched.length > 0) {
-          state.stories = [...FALLBACK_STORIES, ...fetched];
-          statusDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
-          statusText.textContent = `Synced ${fetched.length} live RSS items + core intel`;
-          populateXStorySelect();
-          renderAll();
-          if (isManual) showToast(`Synced ${fetched.length} live OSINT reports`);
-        } else {
-          if (isManual) showToast('Feed refreshed (using curated OSINT baseline)');
-        }
-      } catch (err) {
-        statusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400';
-        statusText.textContent = 'Offline/CORS safe mode • Curated OSINT active';
-        if (isManual) showToast('Using curated OSINT fallback');
-      }
-    }
-
-    // ---------------------------------------------------------
-    // 7. MAIN BOARD RENDERING
-    // ---------------------------------------------------------
-    function initDomainFilters() {
-      const container = document.getElementById('domainFilters');
-      container.innerHTML = DOMAINS.map(d => `
-        <button onclick="setDomainFilter('${d}')" data-domain="${d}" class="domain-chip shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition ${
-          d === state.activeDomain
-            ? 'bg-gold-500 text-navy-950 border-gold-500'
-            : 'bg-navy-800 text-slate-300 border-navy-700 hover:border-navy-500'
-        }">
-          ${d === 'ALL' ? 'All Domains' : d}
-        </button>
-      `).join('');
-    }
-
-    function setDomainFilter(domain) {
-      state.activeDomain = domain;
-      document.querySelectorAll('.domain-chip').forEach(btn => {
-        const active = btn.dataset.domain === domain;
-        btn.className = `domain-chip shrink-0 px-3 py-1 rounded-full text-[11px] font-semibold border transition ${
-          active
-            ? 'bg-gold-500 text-navy-950 border-gold-500'
-            : 'bg-navy-800 text-slate-300 border-navy-700 hover:border-navy-500'
-        }`;
-      });
-      renderMainBoard();
-    }
-
-    function confidenceBadgeHtml(level) {
-      if (level === 'Confirmed') {
-        return `<span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">✓ Confirmed</span>`;
-      }
-      if (level === 'Developing') {
-        return `<span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">◐ Developing</span>`;
-      }
-      return `<span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-500/15 text-slate-300 border border-slate-500/30">○ Unconfirmed</span>`;
-    }
-
-    function renderMainBoard() {
-      const filtered = state.activeDomain === 'ALL'
-        ? state.stories
-        : state.stories.filter(s => s.domain === state.activeDomain);
-
-      document.getElementById('storyCountBadge').textContent = `${filtered.length} ${filtered.length === 1 ? 'item' : 'items'}`;
-
-      const heroContainer = document.getElementById('heroStoryContainer');
-      const hero = filtered.find(s => s.isHero) || filtered[0];
-
-      if (hero) {
-        heroContainer.innerHTML = `
-          <article class="bg-gradient-to-br from-navy-800 via-navy-800 to-navy-900 border border-gold-500/35 rounded-2xl p-4 shadow-xl space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                ${confidenceBadgeHtml(hero.confidence)}
-                <span class="text-[10px] font-bold tracking-wider uppercase text-gold-400">${hero.domain}</span>
-              </div>
-              <span class="text-[10px] text-slate-400">${hero.source} • ${hero.timeAgo}</span>
-            </div>
-            <div>
-              <p class="text-[10px] font-semibold uppercase tracking-widest text-gold-400/90 mb-1">Biggest Overnight Change</p>
-              <h2 class="font-serif text-[21px] leading-snug font-bold text-white">${escapeHtml(hero.title)}</h2>
-            </div>
-            <ul class="space-y-1.5 text-xs text-slate-300 leading-relaxed list-disc list-inside marker:text-gold-500">
-              ${hero.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
-            </ul>
-            <div class="flex items-center gap-2 pt-1">
-              <button onclick="openDeepDive('${hero.id}')" class="flex-1 bg-navy-900 hover:bg-navy-700 border border-navy-600 text-white font-semibold text-xs py-2 rounded-lg transition">
-                Deep Dive
-              </button>
-              <button onclick="sendToXStudio('${hero.id}')" class="flex-1 bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-xs py-2 rounded-lg transition">
-                Draft X Post
-              </button>
-            </div>
-          </article>
-        `;
-      } else {
-        heroContainer.innerHTML = '';
-      }
-
-      const rest = hero ? filtered.filter(s => s.id !== hero.id) : filtered;
-      const listEl = document.getElementById('storyFeedList');
-      listEl.innerHTML = rest.map(s => `
-        <article class="bg-navy-800/90 border border-navy-700 hover:border-navy-600 rounded-xl p-4 space-y-2.5 transition">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              ${confidenceBadgeHtml(s.confidence)}
-              <span class="text-[10px] font-bold uppercase text-slate-400 bg-navy-900 px-1.5 py-0.5 rounded border border-navy-700">${s.domain}</span>
-            </div>
-            <span class="text-[10px] text-slate-400">${s.timeAgo}</span>
+    function renderStories() {
+      const filtered = activeDomain === "ALL" ? stories : stories.filter(s => s.domain === activeDomain);
+      storyList.innerHTML = filtered.map(s => `
+        <article class="card">
+          <div class="card-meta">
+            <span class="badge badge-domain">${s.domain}</span>
+            <span class="badge ${statusClass(s.status)}">✓ ${s.status}</span>
+            <span class="meta-time">${s.time}</span>
           </div>
-          <h3 class="font-serif text-base font-bold text-white leading-snug">${escapeHtml(s.title)}</h3>
-          <ul class="space-y-1 text-xs text-slate-300 leading-relaxed list-disc list-inside marker:text-slate-500">
-            ${s.bullets.slice(0, 3).map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+          <h2 class="card-title">${s.title}</h2>
+          <p class="card-lead">${s.lead}</p>
+          <ul class="bluf-list">
+            ${s.bluf.map(b => `<li>${b}</li>`).join("")}
           </ul>
-          <div class="flex items-center justify-between pt-2 border-t border-navy-700/60">
-            <a href="${s.url}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-slate-400 hover:text-gold-400 transition truncate max-w-[42%]">${escapeHtml(s.source)} ↗</a>
-            <div class="flex items-center gap-1.5">
-              <button onclick="openDeepDive('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-700 border border-navy-600 text-[11px] font-medium text-white transition">Deep Dive</button>
-              <button onclick="sendToXStudio('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/40 text-[11px] font-semibold text-gold-400 transition">Draft X</button>
-            </div>
+          <div class="card-actions">
+            <button class="btn btn-primary" onclick="openDrawer('${s.id}')">Deep Dive</button>
+            <button class="btn" onclick="sendStoryToX('${s.id}')">Draft X Post</button>
           </div>
         </article>
-      `).join('');
+      `).join("");
     }
 
-    // ---------------------------------------------------------
-    // 8. DEEP DIVE MODAL
-    // ---------------------------------------------------------
-    function openDeepDive(id) {
-      const story = state.stories.find(s => s.id === id);
-      if (!story) return;
-      state.selectedStoryForModal = story;
+    function openDrawer(id) {
+      const s = stories.find(x => x.id === id);
+      if (!s) return;
+      currentDrawerStory = s;
+      document.getElementById("ddDomain").textContent = s.domain;
+      const statusEl = document.getElementById("ddStatus");
+      statusEl.textContent = `✓ ${s.status}`;
+      statusEl.className = `badge ${statusClass(s.status)}`;
+      document.getElementById("ddTitle").textContent = s.title;
+      document.getElementById("ddSource").textContent = `${s.source} • ${s.time}`;
+      document.getElementById("ddContext").textContent = s.context;
+      document.getElementById("ddAssessment").textContent = s.assessment;
+      document.getElementById("ddEntities").innerHTML = s.entities.map(e => `<span class="entity-tag">${e}</span>`).join("");
 
-      document.getElementById('ddDomainBadge').textContent = story.domain;
-      const confEl = document.getElementById('ddConfBadge');
-      confEl.outerHTML = `<span id="ddConfBadge">${confidenceBadgeHtml(story.confidence)}</span>`;
-      document.getElementById('ddTitle').textContent = story.title;
-      document.getElementById('ddSourceTime').textContent = `${story.source} • ${story.timeAgo}`;
-      document.getElementById('ddSourceLink').href = story.url || '#';
-      document.getElementById('ddContext').textContent = story.context;
-      document.getElementById('ddAssessment').textContent = story.assessment;
-      document.getElementById('ddEntities').innerHTML = (story.entities || [])
-        .map(e => `<span class="text-[10px] font-medium px-2 py-1 rounded-md bg-navy-900 text-slate-300 border border-navy-700">${escapeHtml(e)}</span>`)
-        .join('');
-
-      document.getElementById('deepDiveModal').classList.remove('hidden');
+      backdrop.classList.add("open");
+      drawer.classList.add("open");
+      drawer.setAttribute("aria-hidden", "false");
     }
 
-    function closeDeepDive() {
-      document.getElementById('deepDiveModal').classList.add('hidden');
+    function closeDrawer() {
+      backdrop.classList.remove("open");
+      drawer.classList.remove("open");
+      drawer.setAttribute("aria-hidden", "true");
     }
 
-    function openStoryInXStudioFromModal() {
-      if (!state.selectedStoryForModal) return;
-      closeDeepDive();
-      sendToXStudio(state.selectedStoryForModal.id);
-    }
-
-    // ---------------------------------------------------------
-    // 9. TEAM (MULTI-PERSONA LENSES)
-    // ---------------------------------------------------------
-    function initTeamRoles() {
-      const list = document.getElementById('teamRolesList');
-      list.innerHTML = TEAM_ROLES.map(role => {
-        const active = role.id === state.activePersona;
-        return `
-          <button onclick="selectPersona('${role.id}')" data-role="${role.id}" class="team-role-btn w-full flex items-center justify-between px-4 py-3 text-left transition ${
-            active
-              ? 'bg-navy-900/70 ring-1 ring-inset ring-gold-500 text-white'
-              : 'hover:bg-navy-700/40 text-slate-200'
-          }">
-            <div class="flex items-center gap-3">
-              <span class="w-5 h-5 flex items-center justify-center ${active ? 'text-gold-400' : 'text-slate-400'}">${getRoleIcon(role.icon)}</span>
-              <div>
-                <div class="text-sm font-medium ${active ? 'text-white' : 'text-slate-200'}">${role.name}</div>
-                <div class="text-[10px] text-slate-400">${role.desc}</div>
-              </div>
-            </div>
-            ${active ? '<span class="w-2 h-2 rounded-full bg-gold-500"></span>' : ''}
-          </button>
-        `;
-      }).join('');
-    }
-
-    function selectPersona(roleId) {
-      state.activePersona = roleId;
-      initTeamRoles();
-      renderPersonaBriefing();
-    }
-
-    function renderPersonaBriefing() {
-      const role = TEAM_ROLES.find(r => r.id === state.activePersona) || TEAM_ROLES[0];
-      const top = state.stories[0];
-      document.getElementById('personaOutputBadge').textContent = role.name;
-      document.getElementById('personaEngineTag').textContent = state.geminiKey ? 'Gemini AI Ready' : 'Smart Template';
-
-      const templates = {
-        chief_of_staff: `<p><strong>Bottom Line:</strong> Theater posture is elevated with <strong>22+ tankers</strong> repositioning south and active Congressional oversight requests converging in the same 48-hour window.</p><p><strong>Today's 3 Priorities:</strong> (1) Track companion ISR/E-3 sorties for escalation confirmation; (2) Prepare Hill talking points before next committee marker; (3) Push defensive patch reminder for edge VPN scanning.</p>`,
-        rapid_response: `<p><strong>What Changed:</strong> Tanker count revised upward (19 → 22+), Marine amphibious element departing East Coast, and cyber perimeter scanning spiked 3x overnight.</p><p><strong>Immediate Posture:</strong> Flag aviation surge as <em>Confirmed</em>, hold on declaring operational intent until AMC or NSC issues guidance.</p>`,
-        researcher: `<p><strong>Source Triangulation:</strong> Aviation counts corroborate across adsb.lol and AFP review. Maritime GNSS spoofing remains single-source/unconfirmed pending Notice to Mariners.</p><p><strong>Key Data Gap:</strong> Exact destination airfields and tanker tail-number callsigns beyond southeastern staging hubs.</p>`,
-        explainer: `<p>In plain terms: when the military moves large numbers of aerial refueling tankers, it's like moving gas stations closer to a highway—it gives aircraft the option to fly much farther or stay airborne longer. It signals readiness, not necessarily an imminent strike.</p>`,
-        forecaster: `<p><strong>7-Day Outlook:</strong> High probability (70%) of additional joint training headlines. Moderate probability (40%) of formal War Powers committee hearing announcements. Low probability (15%) of abrupt kinetic escalation without prior ISR buildup.</p>`,
-        congressional: `<p><strong>Hill Angle:</strong> SFRC/HASC members are focused on whether any upcoming movement crosses notification thresholds. Expect draft letters requesting classified briefings and explicit confirmation of rules of engagement.</p>`,
-        dod_staffer: `<p><strong>Force Posture Read:</strong> Logistics and refueling capacity are flexing ahead of maneuver elements—standard doctrine for maintaining flexible deterrent options (FDOs) while minimizing strategic surprise.</p>`,
-        press_sec: `<p><strong>On-the-Record Line:</strong> "We continuously adjust force posture and conduct routine readiness exercises across the hemisphere to ensure stability and protect U.S. interests. We have no operational announcements to make today."</p>`,
-        educator: `<p><strong>Doctrine Check:</strong> Key terms in today's brief—<strong>AMC</strong> (Air Mobility Command), <strong>FDO</strong> (Flexible Deterrent Option), and <strong>GNSS Spoofing</strong> (broadcasting false GPS signals to mislead commercial navigation).</p>`,
-        designer: `<p><strong>Visual Hook Idea:</strong> A dark-mode flight corridor map comparing last week's tanker baseline (19) vs today's surge (22+) with a clean 3-card swipe carousel for X/Instagram breaking down Confirmed vs Developing signals.</p>`
-      };
-
-      document.getElementById('personaOutputContent').innerHTML = templates[role.id] || templates.chief_of_staff;
-    }
-
-    async function generateLivePersonaAnalysis() {
-      if (!state.geminiKey) {
-        renderPersonaBriefing();
-        showToast('Showing smart template (add Gemini key in Settings for live AI)');
-        return;
+    document.getElementById("drawerClose").addEventListener("click", closeDrawer);
+    backdrop.addEventListener("click", closeDrawer);
+    document.getElementById("ddSendToX").addEventListener("click", () => {
+      if (currentDrawerStory) {
+        closeDrawer();
+        sendStoryToX(currentDrawerStory.id);
       }
+    });
 
-      const role = TEAM_ROLES.find(r => r.id === state.activePersona);
-      const out = document.getElementById('personaOutputContent');
-      const btn = document.getElementById('btnGeneratePersona');
-      btn.disabled = true;
-      btn.textContent = 'Analyzing...';
-      out.innerHTML = `<p class="text-xs text-gold-400 animate-pulse">Generating live ${role.name} brief via Gemini...</p>`;
-
-      try {
-        const digest = state.stories.slice(0, 5).map(s => `[${s.domain} | ${s.confidence}] ${s.title}: ${s.bullets[0]}`).join('\n');
-        const prompt = `Act as a ${role.name} (${role.desc}) in a political/defense briefing room. Analyze the following OSINT feed in 3 concise, punchy paragraphs/bullets using clean HTML tags (<p>, <strong>, <ul>, <li>):\n\n${digest}`;
-
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-        });
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) {
-          out.innerHTML = text.replace(/```html|```/g, '');
-          showToast(`Live ${role.name} brief updated`);
-        } else {
-          throw new Error('Empty response');
-        }
-      } catch (e) {
-        renderPersonaBriefing();
-        showToast('Gemini request failed — fell back to template');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Refresh Brief';
-      }
+    function switchView(viewName) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.getElementById(`view-${viewName}`).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.view === viewName);
+      });
     }
 
-    // ---------------------------------------------------------
-    // 10. X STUDIO (SOCIAL MEDIA POST GENERATOR)
-    // ---------------------------------------------------------
-    function populateXStorySelect() {
-      const sel = document.getElementById('xStorySelect');
-      const options = state.stories.map(s => `<option value="${s.id}">[${s.domain}] ${escapeHtml(s.title.slice(0, 58))}...</option>`).join('');
-      sel.innerHTML = options + `<option value="custom">✎ Custom Intel / Paste Notes</option>`;
-    }
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchView(btn.dataset.view));
+    });
 
-    function sendToXStudio(storyId) {
-      switchTab('xstudio');
-      document.getElementById('xStorySelect').value = storyId;
-      handleXStoryChange();
-    }
+    document.querySelectorAll("#domainChips .chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll("#domainChips .chip").forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        activeDomain = chip.dataset.domain;
+        renderStories();
+      });
+    });
 
-    function handleXStoryChange() {
-      const val = document.getElementById('xStorySelect').value;
-      document.getElementById('xCustomInputWrap').classList.toggle('hidden', val !== 'custom');
-      buildXDraft();
-    }
-
-    function buildXDraft() {
-      const val = document.getElementById('xStorySelect').value;
-      const format = document.getElementById('xFormatSelect').value;
-      const tone = document.getElementById('xToneSelect').value;
-      const incSrc = document.getElementById('xIncludeSources').checked;
-      const incConf = document.getElementById('xIncludeConfidence').checked;
-
-      let title = '';
-      let bullets = [];
-      let source = 'Open Source';
-      let domain = 'OSINT';
-      let confidence = 'Developing';
-
-      if (val === 'custom') {
-        const raw = document.getElementById('xCustomText').value.trim();
-        title = raw || 'Enter your raw OSINT notes above to generate a formatted X post.';
-        bullets = [title];
-      } else {
-        const s = state.stories.find(st => st.id === val) || state.stories[0];
-        title = s.title;
-        bullets = s.bullets;
-        source = s.source;
-        domain = s.domain;
-        confidence = s.confidence;
-      }
-
-      const prefix = tone === 'urgent' ? '🚨 BREAKING' : tone === 'hook' ? '🧵 WATCH' : `📡 ${domain} UPDATE`;
-      const confTag = incConf ? ` [${confidence.toUpperCase()}]` : '';
-      const srcTag = incSrc ? `\n\nSource: ${source}` : '';
-
-      let tweets = [];
-      if (format === 'single') {
-        tweets = [`${prefix}${confTag}: ${title}\n\n• ${bullets[0]}${srcTag}`];
-      } else if (format === 'thread') {
-        tweets = [
-          `${prefix}${confTag}: ${title}\n\nA quick 3-part OSINT breakdown of what we know so far. 🧵👇`,
-          `2/ Key details:\n• ${bullets[0]}\n• ${bullets[1] || 'Monitoring follow-on telemetry.'}`,
-          `3/ Assessment:\n${bullets[2] || 'Watching for secondary confirmation across open-source trackers.'}${srcTag}`
-        ];
-      } else {
-        tweets = [
-          `${prefix}${confTag}: ${title}\n\nWhy this matters:\n• ${bullets[0]}\n• ${bullets[1] || 'Pattern deviates from baseline.'}\n\nBottom line: Monitor the next 48-72h window.${srcTag}`
-        ];
-      }
-
-      state.xDrafts = tweets;
-      renderXPreviews();
-    }
-
-    function renderXPreviews() {
-      const container = document.getElementById('xPreviewContainer');
-      container.innerHTML = state.xDrafts.map((t, idx) => {
-        const len = t.length;
-        const over = len > 280;
-        return `
-          <div class="bg-navy-800 border ${over ? 'border-red-500/60' : 'border-navy-700'} rounded-xl p-3.5 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <div class="w-7 h-7 rounded-full bg-gold-500/20 border border-gold-500/40 flex items-center justify-center text-gold-400 text-xs font-bold">BR</div>
-                <div class="leading-tight">
-                  <div class="text-xs font-bold text-white">Briefing Room OSINT</div>
-                  <div class="text-[10px] text-slate-400">@BriefingRoomHQ • Tweet ${idx + 1}/${state.xDrafts.length}</div>
-                </div>
-              </div>
-              <span class="text-[10px] font-mono font-semibold ${over ? 'text-red-400' : 'text-slate-400'}">${len}/280</span>
-            </div>
-            <p class="text-xs text-slate-100 whitespace-pre-line leading-relaxed">${escapeHtml(t)}</p>
-            <div class="flex justify-end">
-              <button onclick="copyText(${idx})" class="text-[11px] font-semibold text-gold-400 hover:text-gold-300 px-2.5 py-1 rounded bg-navy-900 border border-navy-700 transition">Copy Tweet</button>
-            </div>
+    function renderTeam() {
+      teamList.innerHTML = personas.map(p => `
+        <button class="team-item ${p.id === activePersona.id ? "active" : ""}" onclick="selectPersona('${p.id}')">
+          <div class="team-icon">${p.icon}</div>
+          <div>
+            <div class="team-name">${p.name}</div>
+            <div class="team-desc">${p.desc}</div>
           </div>
-        `;
-      }).join('');
+        </button>
+      `).join("");
+      document.getElementById("activePersonaBadge").textContent = activePersona.name;
     }
 
-    async function generateLiveXPost() {
-      if (!state.geminiKey) {
-        buildXDraft();
-        showToast('Draft ready (add Gemini key in Settings for AI rewrite)');
-        return;
-      }
-
-      const btn = document.getElementById('btnAiPolishX');
-      btn.disabled = true;
-      btn.textContent = 'Polishing with Gemini...';
-
-      try {
-        const format = document.getElementById('xFormatSelect').value;
-        const tone = document.getElementById('xToneSelect').value;
-        const draftText = state.xDrafts.join('\n---\n');
-        const prompt = `Rewrite this OSINT draft for X/Twitter. Keep it under 280 characters per tweet, sharp, authoritative, zero fluff. Format: ${format}. Tone: ${tone}. Separate tweets with "---". Draft:\n${draftText}`;
-
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-        });
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) {
-          state.xDrafts = text.split('---').map(s => s.trim()).filter(Boolean);
-          renderXPreviews();
-          showToast('X draft polished with Gemini!');
-        }
-      } catch (e) {
-        showToast('Gemini polish failed — kept smart draft');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Polish Draft with AI (Gemini / Smart Template)';
-      }
+    function selectPersona(id) {
+      activePersona = personas.find(p => p.id === id) || personas[0];
+      renderTeam();
     }
 
-    function copyText(idx) {
-      copyToClipboard(state.xDrafts[idx] || '');
+    function populateXSelect() {
+      xStorySelect.innerHTML = stories.map(s => `<option value="${s.id}">[${s.domain}] ${s.title}</option>`).join("");
     }
 
-    function copyAllXPosts() {
-      copyToClipboard(state.xDrafts.join('\n\n---\n\n'));
+    function sendStoryToX(id) {
+      xStorySelect.value = id;
+      switchView("x");
+      draftXPost();
     }
 
-    function copyToClipboard(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('Copied to clipboard');
-      } catch (e) {
-        showToast('Copy failed');
-      }
-      document.body.removeChild(ta);
-    }
+    function draftXPost() {
+      const s = stories.find(x => x.id === xStorySelect.value) || stories[0];
+      const fmt = document.getElementById("xFormatSelect").value;
+      const out = document.getElementById("xOutput");
+      let text = "";
 
-    // ---------------------------------------------------------
-    // 11. SETTINGS & LOCAL STORAGE
-    // ---------------------------------------------------------
-    function initSettingsUI() {
-      document.getElementById('geminiKeyInput').value = state.geminiKey;
-      updateApiKeyBadge();
-      document.getElementById('refreshIntervalSelect').value = String(state.refreshIntervalMin);
-      renderSourcesToggleList();
-    }
-
-    function updateApiKeyBadge() {
-      const badge = document.getElementById('apiKeyStatusBadge');
-      if (state.geminiKey) {
-        badge.textContent = 'Active';
-        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
+      if (fmt === "single") {
+        text = `[${s.domain} | ${s.status.toUpperCase()}] ${s.title}.\n\n• ${s.bluf[0]}\n• ${s.bluf[1]}\n\nSource: ${s.source} #OSINT`;
+      } else if (fmt === "thread") {
+        text = `1/3 [${s.domain} | ${s.status.toUpperCase()}] ${s.title}\n\n${s.lead}\n\n2/3 Key details:\n• ${s.bluf.join("\n• ")}\n\n3/3 Assessment:\n${s.assessment}\n\nSource: ${s.source} #OSINT`;
       } else {
-        badge.textContent = 'Not Set';
-        badge.className = 'text-[10px] font-semibold px-2 py-0.5 rounded bg-navy-900 text-slate-400 border border-navy-700';
+        text = `OSINT BRIEF (${s.status.toUpperCase()})\n${s.title}\n\nContext: ${s.context}\n\nBottom Line: ${s.assessment}\n\nVia: ${s.source}`;
       }
+
+      out.value = text;
+      updateCharCount();
     }
 
-    function saveApiKey() {
-      const val = document.getElementById('geminiKeyInput').value.trim();
-      state.geminiKey = val;
-      localStorage.setItem('osint_gemini_key', val);
-      updateApiKeyBadge();
-      renderPersonaBriefing();
-      showToast(val ? 'Gemini API key saved locally' : 'API key cleared');
+    function updateCharCount() {
+      const len = document.getElementById("xOutput").value.length;
+      document.getElementById("xCharCount").textContent = `${len} characters`;
     }
 
-    function clearApiKey() {
-      state.geminiKey = '';
-      localStorage.removeItem('osint_gemini_key');
-      document.getElementById('geminiKeyInput').value = '';
-      updateApiKeyBadge();
-      renderPersonaBriefing();
-      showToast('API key removed');
+    document.getElementById("generateXBtn").addEventListener("click", draftXPost);
+    document.getElementById("xOutput").addEventListener("input", updateCharCount);
+    document.getElementById("copyXBtn").addEventListener("click", () => {
+      navigator.clipboard.writeText(document.getElementById("xOutput").value);
+      document.getElementById("xCharCount").textContent = "Copied to clipboard!";
+    });
+
+    // Settings & Gemini API
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const settingsStatus = document.getElementById("settingsStatus");
+
+    apiKeyInput.value = localStorage.getItem("osint_gemini_key") || "";
+
+    document.getElementById("saveSettingsBtn").addEventListener("click", () => {
+      localStorage.setItem("osint_gemini_key", apiKeyInput.value.trim());
+      settingsStatus.textContent = "Settings saved locally.";
+    });
+
+    async function callGemini(prompt) {
+      const key = (localStorage.getItem("osint_gemini_key") || apiKeyInput.value).trim();
+      if (!key) throw new Error("No Gemini API key saved in Settings.");
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || "No response text returned.";
     }
 
-    function saveRefreshInterval() {
-      const min = parseInt(document.getElementById('refreshIntervalSelect').value, 10);
-      state.refreshIntervalMin = min;
-      localStorage.setItem('osint_refresh_min', String(min));
-      state.secondsLeft = min * 60;
-      startCountdownTimer();
-      showToast(min > 0 ? `Auto-refresh set to ${min}m` : 'Auto-refresh turned off');
-    }
+    document.getElementById("testKeyBtn").addEventListener("click", async () => {
+      settingsStatus.textContent = "Testing key...";
+      try {
+        await callGemini("Reply with OK.");
+        settingsStatus.textContent = "✓ Gemini API key verified.";
+      } catch (err) {
+        settingsStatus.textContent = `✕ Failed: ${err.message}`;
+      }
+    });
 
-    function renderSourcesToggleList() {
-      const el = document.getElementById('sourcesToggleList');
-      el.innerHTML = state.sources.map((src, i) => `
-        <label class="flex items-center justify-between py-1.5 cursor-pointer">
-          <div class="flex items-center gap-2.5">
-            <input type="checkbox" ${src.enabled ? 'checked' : ''} onchange="toggleSource(${i})" class="accent-gold-500 w-4 h-4 rounded" />
-            <div>
-              <div class="text-xs font-medium text-white">${src.name}</div>
-              <div class="text-[10px] text-slate-400">${src.domain} • ${src.rss ? 'Public RSS' : 'Open API'}</div>
-            </div>
-          </div>
-        </label>
-      `).join('');
-    }
+    document.getElementById("runPersonaBtn").addEventListener("click", async () => {
+      const out = document.getElementById("personaOutput");
+      out.textContent = `Drafting ${activePersona.name} brief...`;
+      const digest = stories.map(s => `[${s.domain}/${s.status}] ${s.title} — ${s.bluf.join(" ")}`).join("\n");
+      try {
+        out.textContent = await callGemini(`You are a ${activePersona.name}. ${activePersona.desc}\nWrite a crisp, high-signal briefing based on these OSINT items:\n\n${digest}`);
+      } catch (err) {
+        out.textContent = `Error: ${err.message}. Add or verify your Gemini API key in Settings.`;
+      }
+    });
 
-    function toggleSource(idx) {
-      state.sources[idx].enabled = !state.sources[idx].enabled;
-      localStorage.setItem('osint_sources', JSON.stringify(state.sources));
-      showToast(`${state.sources[idx].name} ${state.sources[idx].enabled ? 'enabled' : 'disabled'}`);
-    }
+    document.getElementById("refreshBtn").addEventListener("click", () => {
+      document.getElementById("syncStatus").textContent = `Synced at ${new Date().toLocaleTimeString()}`;
+    });
 
-    function exportLocalData() {
-      const payload = JSON.stringify({
-        exportedAt: new Date().toISOString(),
-        sources: state.sources,
-        stories: state.stories
-      }, null, 2);
-      const blob = new Blob([payload], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'briefing-room-osint-export.json';
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Exported JSON snapshot');
-    }
-
-    function resetLocalData() {
-      localStorage.removeItem('osint_sources');
-      localStorage.removeItem('osint_refresh_min');
-      state.sources = JSON.parse(JSON.stringify(DEFAULT_SOURCES));
-      state.refreshIntervalMin = 10;
-      state.stories = [...FALLBACK_STORIES];
-      initSettingsUI();
-      populateXStorySelect();
-      renderAll();
-      startCountdownTimer();
-      showToast('App data reset to defaults');
-    }
-
-    // ---------------------------------------------------------
-    // 12. UTILITIES & ICONS
-    // ---------------------------------------------------------
-    function escapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-      }[m]));
-    }
-
-    function stripHtml(html) {
-      const tmp = document.createElement('div');
-      tmp.innerHTML = html;
-      return tmp.textContent || tmp.innerText || '';
-    }
-
-    function getRoleIcon(name) {
-      const icons = {
-        clipboard: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>',
-        bolt: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>',
-        search: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>',
-        bulb: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>',
-        trend: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>',
-        capitol: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg>',
-        shield: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>',
-        megaphone: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>',
-        academic: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>',
-        layout: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg>'
-      };
-      return icons[name] || icons.clipboard;
-    }
+    // Init
+    renderTicker();
+    renderStories();
+    renderTeam();
+    populateXSelect();
+    draftXPost();
   </script>
 </body>
 </html>
